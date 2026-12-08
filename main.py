@@ -6,6 +6,7 @@ from logging.handlers import TimedRotatingFileHandler
 import colorlog
 import pytz
 from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.schedulers.blocking import BlockingScheduler
 from agent.graph import build_graph, get_initial_state
 from config import Config
 from dashboard.app import app
@@ -65,9 +66,11 @@ def run_pipeline(dry_run: bool = True):
         graph.invoke(get_initial_state(dry_run=dry_run))
     except Exception as exc:
         logger.error(f"Pipeline execution error: {exc}", exc_info=True)
+        return False
     finally:
         sys.stdout = original_stdout
     logger.info("=== Pipeline Execution Completed ===")
+    return True
 
 
 def main():
@@ -92,13 +95,13 @@ def main():
     logger = setup_logging()
 
     if args.run_now:
-        run_pipeline(dry_run=args.dry_run)
+        succeeded = run_pipeline(dry_run=args.dry_run)
         if args.no_dashboard:
-            return
+            return 0 if succeeded else 1
 
     # Configure daily APScheduler in IST[cite: 7, 10]
     tz = pytz.timezone(Config.TIMEZONE)
-    scheduler = BackgroundScheduler(timezone=tz)
+    scheduler = BlockingScheduler(timezone=tz) if args.no_dashboard else BackgroundScheduler(timezone=tz)
     scheduler.add_job(
         run_pipeline,
         trigger="cron",
@@ -108,10 +111,10 @@ def main():
         id="daily_job_agent",
         replace_existing=True,
     )
-    scheduler.start()
     logger.info(
         f"APScheduler active: Scheduled daily at {Config.SCHEDULE_HOUR:02d}:{Config.SCHEDULE_MINUTE:02d} {Config.TIMEZONE} (dry_run={args.dry_run})"
     )
+    scheduler.start()
 
     if not args.no_dashboard:
         logger.info(f"Starting Flask Monitoring Dashboard at http://127.0.0.1:{Config.FLASK_PORT}")
@@ -119,4 +122,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

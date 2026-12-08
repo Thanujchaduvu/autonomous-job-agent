@@ -1,343 +1,161 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Autonomous AI Job Application Agent — Dashboard</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --primary: #2563eb;
-      --accent: #0d9488;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    header {
-      background: linear-gradient(135deg, #2563eb, #0ea5e9);
-      color: #fff;
-      padding: 20px 32px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
-    }
-    header h1 { margin: 0; font-size: 22px; }
-    header span { font-size: 13px; opacity: 0.9; }
-    .header-actions { display: flex; gap: 10px; align-items: center; }
-    .container { max-width: 1280px; margin: 24px auto; padding: 0 20px; }
-
-    /* Navigation Tabs */
-    .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-    .tab-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      text-decoration: none;
-      font-size: 14px;
-      transition: all 0.15s;
-    }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    .view { display: none; }
-    .view.active { display: block; }
-
-    /* KPI Cards */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .kpi-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-top: 4px solid var(--primary);
-      border-radius: 10px;
-      padding: 18px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-    }
-    .kpi-card.teal { border-top-color: #0d9488; }
-    .kpi-card.indigo { border-top-color: #4f46e5; }
-    .kpi-card.amber { border-top-color: #d97706; }
-    .kpi-label { font-size: 13px; color: var(--muted); font-weight: 600; }
-    .kpi-value { font-size: 28px; font-weight: 700; margin-top: 6px; }
-
-    /* Panels & Tables */
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px;
-      margin-bottom: 24px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-      overflow-x: auto;
-    }
-    .panel h2 { margin-top: 0; font-size: 18px; color: var(--text); }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: #f8fafc; font-weight: 600; color: #334155; }
-    tr:hover { background: #f8fafc; }
-
-    .apply-btn {
-      display: inline-block;
-      background: #2563eb;
-      color: #ffffff;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .apply-btn:hover { background: #1d4ed8; }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .badge-new { background: #e0f2fe; color: #0369a1; }
-    .badge-applied { background: #dcfce7; color: #15803d; }
-    .badge-email_sent { background: #ede9fe; color: #6d28d9; }
-    .badge-failed { background: #fee2e2; color: #b91c1c; }
-    .badge-manual_required { background: #fef3c7; color: #b45309; }
-
-    pre.log-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      padding: 16px;
-      border-radius: 8px;
-      max-height: 480px;
-      overflow-y: auto;
-      font-size: 12.5px;
-      line-height: 1.5;
-      color: #0f172a;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#162421">
+  <title>Overview | Job Agent</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Autonomous AI Job Application Agent</h1>
-      <span>LangGraph Multi-Agent Orchestration &bull; Real-Time Monitor</span>
-    </div>
-    <div class="header-actions">
-      <a href="/export/apply-links.csv" class="tab-btn" style="color:#0d9488;">Export Apply Links (CSV)</a>
-      <button class="tab-btn" style="color:#2563eb;" onclick="refreshLiveStats()">Refresh Live Data</button>
-    </div>
-  </header>
+  {% macro status_badge(status) -%}
+    <span class="badge badge-{{ status or 'new' }}">{{ (status or 'new')|replace('_', ' ') }}</span>
+  {%- endmacro %}
+  {% macro apply_link(job) -%}
+    {% if job.job_url and job.job_url.lower().startswith(('http://', 'https://')) %}
+      <a class="listing-link" href="{{ job.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open listing for {{ job.job_title }}">Open listing <span aria-hidden="true">↗</span></a>
+    {% else %}
+      <span class="muted">Unavailable</span>
+    {% endif %}
+  {%- endmacro %}
 
-  <div class="container">
-    <div class="tabs">
-      <button class="tab-btn active" onclick="showTab('overview', this)">Overview &amp; Trends</button>
-      <button class="tab-btn" onclick="showTab('jobs', this)">Jobs Table ({{ jobs|length }})</button>
-      <button class="tab-btn" onclick="showTab('emails', this)">Outreach Emails</button>
-      <button class="tab-btn" onclick="showTab('report', this)">Daily HTML Report</button>
-      <button class="tab-btn" onclick="showTab('logs', this)">System Logs</button>
-    </div>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <aside class="sidebar">
+    <a href="#overview" class="brand"><span class="brand-mark" aria-hidden="true">JA</span><span>Job Agent<small>Application tracker</small></span></a>
+    <nav aria-label="Dashboard">
+      <a href="#overview" aria-current="page">Overview</a>
+      <a href="#jobs">Job listings <span class="nav-count">{{ jobs|length }}</span></a>
+      <a href="#emails">Outreach</a>
+      <a href="#report">Daily report</a>
+      <a href="#logs">Pipeline logs</a>
+    </nav>
+  </aside>
 
-    <!-- VIEW 1: OVERVIEW -->
-    <div id="overview" class="view active">
+  <main id="main" class="main" tabindex="-1">
+    <header class="page-header">
+      <div><h1 id="page-title">Overview</h1></div>
+      <div class="actions">
+        <button class="button" type="button" id="refresh">Refresh</button>
+        <a class="button primary" href="{{ url_for('export_apply_links_csv') }}">Export CSV <span aria-hidden="true">↓</span></a>
+      </div>
+    </header>
+
+    <section id="overview" class="view" aria-labelledby="page-title">
       <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Total Jobs Tracked</div>
-          <div class="kpi-value" id="kpi-total">{{ metrics.get('total_jobs') or 0 }}</div>
-        </div>
-        <div class="kpi-card teal">
-          <div class="kpi-label">Auto-Applied</div>
-          <div class="kpi-value" id="kpi-applied">{{ metrics.get('total_applied') or 0 }}</div>
-        </div>
-        <div class="kpi-card indigo">
-          <div class="kpi-label">Cold Emails Sent</div>
-          <div class="kpi-value" id="kpi-emailed">{{ metrics.get('total_emailed') or 0 }}</div>
-        </div>
-        <div class="kpi-card amber">
-          <div class="kpi-label">Action Success Rate</div>
-          <div class="kpi-value">{{ success_rate }}%</div>
-        </div>
+        <article class="kpi featured"><h2>Jobs tracked</h2><strong>{{ '{:,}'.format(metrics.get('total_jobs') or 0) }}</strong><span>Across all sources</span></article>
+        <article class="kpi"><h2>Applications submitted</h2><strong>{{ '{:,}'.format(metrics.get('total_applied') or 0) }}</strong><span>Through job portals</span></article>
+        <article class="kpi"><h2>Job emails sent</h2><strong>{{ '{:,}'.format(metrics.get('total_emailed') or 0) }}</strong><span>Direct hiring outreach</span></article>
+        <article class="kpi"><h2>Jobs acted on</h2><strong>{{ success_rate }}<small>%</small></strong><span>Application or email sent</span></article>
       </div>
 
-      <div class="panel">
-        <h2>7-Day Application &amp; Outreach History</h2>
-        <canvas id="trendChart" height="95"></canvas>
-      </div>
-    </div>
+      <div class="overview-grid">
+        <article class="panel activity">
+          <header class="panel-header"><div><h2>Pipeline activity</h2><p>Last 7 recorded days</p></div></header>
+          {% if recent_stats %}
+            {% set series = [('total_new', 'New jobs', 'new-jobs'), ('total_applied', 'Applied', 'applied'), ('total_emailed', 'Emailed', 'emailed')] %}
+            {% set ceiling = [recent_stats|map(attribute='total_new')|max, recent_stats|map(attribute='total_applied')|max, recent_stats|map(attribute='total_emailed')|max, 1]|max %}
+            <div class="legend">{% for key, label, color in series %}<span><i class="{{ color }}"></i>{{ label }}</span>{% endfor %}</div>
+            <div class="chart" style="--days:{{ recent_stats|length }}" aria-hidden="true">
+              {% for day in recent_stats %}
+                <div class="chart-day">
+                  <div class="bars">
+                    {% for key, label, color in series %}<div class="bar {{ color }}" style="--height:{{ (day[key] or 0) * 100 / ceiling }}%" title="{{ label }}: {{ day[key] or 0 }}"></div>{% endfor %}
+                  </div>
+                  <span>{{ day.date[5:] }}</span>
+                </div>
+              {% endfor %}
+            </div>
+            <details class="chart-details"><summary>View activity data</summary>
+              <div class="table-wrap"><table>
+                <thead><tr><th scope="col">Date</th>{% for key, label, color in series %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+                <tbody>{% for day in recent_stats %}<tr><th scope="row">{{ day.date }}</th>{% for key, label, color in series %}<td>{{ day[key] or 0 }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+              </table></div>
+            </details>
+          {% else %}
+            <p class="empty">Activity will appear after the first live run.</p>
+          {% endif %}
+        </article>
 
-    <!-- VIEW 2: JOBS TABLE -->
-    <div id="jobs" class="view">
-      <div class="panel">
-        <h2>Discovered &amp; Scored Job Listings (Direct Apply Links)</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Role &amp; Match Reason</th>
-              <th>Company</th>
-              <th>Portal</th>
-              <th>Score</th>
-              <th>Status</th>
-              <th>Direct Apply Link</th>
-              <th>Applied Date</th>
-            </tr>
-          </thead>
+        <article class="panel sources">
+          <header class="panel-header"><div><h2>Job sources</h2><p>Across all tracked jobs</p></div></header>
+          {% if portal_counts %}
+            <ul class="source-list">
+              {% for source in portal_counts %}
+                <li><span class="portal">{{ source.portal }}</span><strong>{{ source.total }}</strong></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty">No job sources recorded yet.</p>
+          {% endif %}
+        </article>
+      </div>
+
+      <article class="panel">
+        <header class="panel-header"><div><h2>Recent listings</h2></div><a class="text-link" href="#jobs">View all jobs <span aria-hidden="true">→</span></a></header>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Role</th><th scope="col">Source</th><th scope="col">Match</th><th scope="col">Status</th><th scope="col">Listing</th></tr></thead>
           <tbody>
-            {% for j in jobs %}
-            <tr>
-              <td>
-                <div style="font-weight:600; color:#0f172a;">{{ j.job_title }}</div>
-                <div style="font-size:12px; color:#64748b; margin-top:2px;">{{ j.notes or '' }}</div>
-              </td>
-              <td>{{ j.company }}</td>
-              <td style="text-transform:capitalize;">{{ j.portal }}</td>
-              <td><strong>{{ "%.1f"|format(j.relevance_score or 0) }}</strong>/10</td>
-              <td><span class="badge badge-{{ j.status }}">{{ j.status }}</span></td>
-              <td>
-                {% if j.job_url %}
-                <a href="{{ j.job_url }}" target="_blank" rel="noopener noreferrer" class="apply-btn">
-                  Apply Link &nearr;
-                </a>
-                {% else %}
-                -
-                {% endif %}
-              </td>
-              <td>{{ j.applied_date or '-' }}</td>
-            </tr>
+            {% for job in jobs[:5] %}
+              <tr><td><strong>{{ job.job_title }}</strong><small>{{ job.company }}{% if job.location %} · {{ job.location }}{% endif %}</small></td><td class="portal">{{ job.portal }}</td><td class="score">{{ '%.1f'|format(job.relevance_score or 0) }}</td><td>{{ status_badge(job.status) }}</td><td>{{ apply_link(job) }}</td></tr>
             {% else %}
-            <tr><td colspan="7">No jobs recorded yet.</td></tr>
+              <tr><td colspan="5" class="empty">No listings recorded yet.</td></tr>
             {% endfor %}
           </tbody>
-        </table>
-      </div>
-    </div>
+        </table></div>
+      </article>
+    </section>
 
-    <!-- VIEW 3: EMAILS -->
-    <div id="emails" class="view">
-      <div class="panel">
-        <h2>Job-Specific Cold Emails Sent ({{ job_emails|length }})</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Company</th>
-              <th>Role</th>
-              <th>HR Email</th>
-              <th>Sent At</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
+    <section id="jobs" class="view" aria-labelledby="page-title" hidden>
+      <article class="panel">
+        <header class="panel-header"><div><h2>Tracked listings</h2><p id="listing-count" role="status">{{ jobs|length }} shown</p></div></header>
+        <div class="filters">
+          <label>Search<input type="search" id="job-search" placeholder="Title, company, or location"></label>
+          <label><span id="portal-label">Source</span><select id="portal-filter" aria-labelledby="portal-label"><option value="">All sources</option>{% for portal in jobs|map(attribute='portal')|select|unique|sort %}<option value="{{ portal }}">{{ portal }}</option>{% endfor %}</select></label>
+          <label><span id="status-label">Status</span><select id="status-filter" aria-labelledby="status-label"><option value="">All statuses</option>{% for status in jobs|map(attribute='status')|select|unique|sort %}<option value="{{ status }}">{{ status|replace('_', ' ')|capitalize }}</option>{% endfor %}</select></label>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Role &amp; company</th><th scope="col">Source</th><th scope="col">Match</th><th scope="col">Status</th><th scope="col">Applied date</th><th scope="col">Listing</th></tr></thead>
           <tbody>
-            {% for e in job_emails %}
-            <tr>
-              <td>{{ e.company }}</td>
-              <td>{{ e.job_title }}</td>
-              <td>{{ e.hr_email }}</td>
-              <td>{{ e.applied_date or '-' }}</td>
-              <td>{{ e.notes }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5">No job-specific cold emails sent yet.</td></tr>
+            {% for job in jobs %}
+              <tr data-job data-portal="{{ job.portal or '' }}" data-status="{{ job.status or '' }}" data-search="{{ job.job_title or '' }} {{ job.company or '' }} {{ job.location or '' }}">
+                <td><strong>{{ job.job_title }}</strong><small>{{ job.company }}{% if job.location %} · {{ job.location }}{% endif %}</small>{% if job.notes %}<small class="match-note">{{ job.notes }}</small>{% endif %}</td>
+                <td class="portal">{{ job.portal }}</td><td class="score">{{ '%.1f'|format(job.relevance_score or 0) }}</td><td>{{ status_badge(job.status) }}</td><td>{{ job.applied_date or '—' }}</td><td>{{ apply_link(job) }}</td>
+              </tr>
             {% endfor %}
+            <tr id="no-matches" {{ 'hidden' if jobs }}><td colspan="6" class="empty">{{ 'No results match your filters.' if jobs else 'No listings recorded yet.' }}</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
+      </article>
+    </section>
 
-      <div class="panel">
-        <h2>HR Drip Campaign Queue ({{ drip_emails|length }})</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Company</th>
-              <th>Status</th>
-              <th>Sent Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for d in drip_emails %}
-            <tr>
-              <td>{{ d.name }}</td>
-              <td>{{ d.email }}</td>
-              <td>{{ d.company }}</td>
-              <td><span class="badge badge-{{ 'email_sent' if d.status == 'sent' else 'new' }}">{{ d.status }}</span></td>
-              <td>{{ d.sent_date or '-' }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5">No drip contacts loaded.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <section id="emails" class="view" aria-labelledby="page-title" hidden>
+      <article class="panel">
+        <header class="panel-header"><div><h2>Job outreach</h2><p>{{ job_emails|length }} recent emails</p></div></header>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Role &amp; company</th><th scope="col">Recipient</th><th scope="col">Sent at</th><th scope="col">Notes</th></tr></thead>
+          <tbody>{% for email in job_emails %}<tr><td><strong>{{ email.job_title }}</strong><small>{{ email.company }}</small></td><td>{{ email.hr_email }}</td><td>{{ email.applied_date or '—' }}</td><td>{{ email.notes or '—' }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No job outreach emails sent yet.</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </article>
+      <article class="panel">
+        <header class="panel-header"><div><h2>Recruiter outreach queue</h2><p>{{ drip_emails|length }} recent contacts</p></div></header>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Company</th><th scope="col">Status</th><th scope="col">Sent date</th></tr></thead>
+          <tbody>{% for contact in drip_emails %}<tr><td>{{ contact.name }}</td><td>{{ contact.email }}</td><td>{{ contact.company }}</td><td>{{ status_badge(contact.status) }}</td><td>{{ contact.sent_date or '—' }}</td></tr>{% else %}<tr><td colspan="5" class="empty">No recruiter contacts loaded.</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </article>
+    </section>
 
-    <!-- VIEW 4: INLINE HTML REPORT -->
-    <div id="report" class="view">
-      <div class="panel">
-        <h2>Latest Daily HTML Summary Report</h2>
-        <div>{{ latest_report | safe }}</div>
-      </div>
-    </div>
+    <section id="report" class="view" aria-labelledby="page-title" hidden>
+      <article class="panel">
+        <header class="panel-header"><h2>Latest run summary</h2></header>
+        <iframe class="report-frame" title="Latest daily report" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="{{ latest_report }}"></iframe>
+      </article>
+    </section>
 
-    <!-- VIEW 5: LOGS -->
-    <div id="logs" class="view">
-      <div class="panel">
-        <h2>Rotating Pipeline Logs (logs/agent.log)</h2>
-        <pre class="log-box">{{ logs_text }}</pre>
-      </div>
-    </div>
-  </div>
-
-  <script id="trendData" type="application/json">{{ recent_stats | tojson }}</script>
-  <script>
-    function showTab(tabId, btn) {
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      btn.classList.add('active');
-    }
-
-    const trendDataElement = document.getElementById('trendData');
-    const trendData = trendDataElement ? JSON.parse(trendDataElement.textContent) : [];
-    const ctx = document.getElementById('trendChart').getContext('2d');
-    const trendChart = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: trendData.map(d => d.date),
-        datasets: [
-          { label: 'New Filtered', data: trendData.map(d => d.total_new), backgroundColor: '#3b82f6' },
-          { label: 'Auto-Applied', data: trendData.map(d => d.total_applied), backgroundColor: '#10b981' },
-          { label: 'Emails Sent', data: trendData.map(d => d.total_emailed), backgroundColor: '#8b5cf6' }
-        ]
-      },
-      options: { responsive: true, scales: { y: { beginAtZero: true } } }
-    });
-
-    async function refreshLiveStats() {
-      const res = await fetch('/api/metrics');
-      const data = await res.json();
-      document.getElementById('kpi-total').innerText = data.overall.total_jobs || 0;
-      document.getElementById('kpi-applied').innerText = data.overall.total_applied || 0;
-      document.getElementById('kpi-emailed').innerText = data.overall.total_emailed || 0;
-    }
-  </script>
+    <section id="logs" class="view" aria-labelledby="page-title" hidden>
+      <article class="panel"><header class="panel-header"><h2>Recent log entries</h2></header><pre class="log-box" tabindex="0">{{ logs_text }}</pre></article>
+    </section>
+  </main>
 </body>
 </html>

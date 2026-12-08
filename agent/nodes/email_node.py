@@ -114,7 +114,7 @@ def email_node(state: AgentState) -> dict:
 
         if not hr_email:
             # Preserve 'applied' status if the portal application already succeeded!
-            if not was_applied:
+            if not dry_run and not was_applied:
                 db.update_job_status(job["job_hash"], "manual_required", notes=f"HR email not found ({source})")
             continue
 
@@ -133,13 +133,14 @@ def email_node(state: AgentState) -> dict:
         if ok:
             final_status = "applied" if was_applied else "email_sent"
             note_prefix = "Applied on portal + cold email sent" if was_applied else "Cold email sent"
-            db.update_job_status(
-                job_hash=job["job_hash"],
-                status=final_status,
-                hr_email=hr_email,
-                email_sent=1,
-                notes=f"{note_prefix} ({source}) | ATS {ats_score}% ({os.path.basename(tailored_pdf)})",
-            )
+            if not dry_run:
+                db.update_job_status(
+                    job_hash=job["job_hash"],
+                    status=final_status,
+                    hr_email=hr_email,
+                    email_sent=1,
+                    notes=f"{note_prefix} ({source}) | ATS {ats_score}% ({os.path.basename(tailored_pdf)})",
+                )
             sent_records.append(
                 {
                     "job_title": job["job_title"],

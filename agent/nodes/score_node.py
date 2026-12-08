@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import time
 from typing import Any, Dict, List
@@ -71,24 +72,29 @@ Return ONLY valid JSON as a list of objects with keys "job_hash", "score" (float
     score_map: Dict[str, Dict[str, Any]] = {}
 
     if Config.GEMINI_API_KEY and "your_gemini" not in Config.GEMINI_API_KEY:
-        client = genai.Client(api_key=Config.GEMINI_API_KEY)
         backoff = 5
         for attempt in range(4):
             try:
-                response = client.models.generate_content(
-                    model=Config.GEMINI_MODEL,
-                    contents=prompt,
-                )
+                with genai.Client(api_key=Config.GEMINI_API_KEY) as client:
+                    response = client.models.generate_content(
+                        model=Config.GEMINI_MODEL,
+                        contents=prompt,
+                    )
                 raw_text = (response.text or "").strip()
                 # Strip markdown code fences if present[cite: 13]
                 cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.IGNORECASE).strip()
                 parsed = json.loads(cleaned)
 
                 for item in parsed:
-                    h = str(item.get("job_hash", ""))
-                    if h:
-                        score_map[h] = {
-                            "score": float(item.get("score", 0.0)),
+                    if not isinstance(item, dict) or not isinstance(item.get("job_hash"), str):
+                        continue
+                    try:
+                        score = float(item.get("score"))
+                    except (TypeError, ValueError):
+                        continue
+                    if math.isfinite(score) and 0 <= score <= 10:
+                        score_map[item["job_hash"]] = {
+                            "score": score,
                             "reason": str(item.get("reason", "")),
                         }
                 break
@@ -102,13 +108,14 @@ Return ONLY valid JSON as a list of objects with keys "job_hash", "score" (float
                 else:
                     break
 
-    if not score_map:
+    unscored = [job for job in new_jobs if job["job_hash"] not in score_map]
+    if unscored:
         print("[04] score -> Using deterministic fallback scorer.")
-        score_map = _fallback_score(new_jobs, profile)
+        score_map.update(_fallback_score(unscored, profile))
 
     scored_jobs: List[Dict[str, Any]] = []
     for job in new_jobs:
-        info = score_map.get(job["job_hash"], {"score": 5.0, "reason": "Default score"})
+        info = score_map[job["job_hash"]]
         job_scored = {
             **job,
             "relevance_score": info["score"],

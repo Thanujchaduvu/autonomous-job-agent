@@ -1,4 +1,5 @@
 from typing import Any, Dict, List
+from urllib.parse import urljoin, urlsplit
 import requests
 from bs4 import BeautifulSoup
 from config import Config
@@ -19,11 +20,14 @@ def scrape_wellfound() -> List[Dict[str, Any]]:
                 query='site:wellfound.com/jobs ("AI Engineer" OR "Python" OR "Machine Learning")',
                 max_results=15,
             )
-            for item in resp.get("results", []):
-                url = item.get("url", "").split("?")[0].strip()
-                raw_title = item.get("title", "").strip()
-                content = item.get("content", "").strip()
-                if not url or url in seen_urls or "/jobs/" not in url:
+            for item in resp.get("results") or []:
+                url = (item.get("url") or "").split("?")[0].strip()
+                raw_title = (item.get("title") or "").strip()
+                content = (item.get("content") or "").strip()
+                parts = urlsplit(url)
+                if parts.hostname not in {"wellfound.com", "www.wellfound.com"} or not parts.path.startswith("/jobs/"):
+                    continue
+                if url in seen_urls or not raw_title:
                     continue
                 seen_urls.add(url)
 
@@ -62,10 +66,13 @@ def scrape_wellfound() -> List[Dict[str, Any]]:
             if resp.status_code == 200:
                 soup = BeautifulSoup(resp.text, "html.parser")
                 for a_tag in soup.select("a[href*='/jobs/']")[:20]:
-                    href = a_tag.get("href", "")
-                    job_url = f"https://wellfound.com{href}" if href.startswith("/") else href
+                    href = a_tag.get("href", "").split("?")[0].strip()
+                    job_url = urljoin(url, href)
+                    parts = urlsplit(job_url)
                     title = a_tag.get_text(" ", strip=True)
-                    if not title or len(title) < 4 or job_url in seen_urls:
+                    if parts.hostname not in {"wellfound.com", "www.wellfound.com"} or not parts.path.startswith("/jobs/"):
+                        continue
+                    if len(title) < 4 or job_url in seen_urls:
                         continue
                     seen_urls.add(job_url)
                     jobs.append(

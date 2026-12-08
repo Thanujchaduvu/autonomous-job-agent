@@ -86,7 +86,7 @@ def apply_node(state: AgentState) -> dict:
     db = DBManager()
     profile = _load_profile()
     jobs = state.get("jobs_to_apply", [])
-    dry_run = state.get("dry_run", False)
+    dry_run = state.get("dry_run", True)
 
     # Ensure only jobs >= threshold (7.0) are processed
     eligible_jobs = [j for j in jobs if float(j.get("relevance_score", 0)) >= Config.SCORE_THRESHOLD]
@@ -111,11 +111,6 @@ def apply_node(state: AgentState) -> dict:
             print(
                 f"[05] apply [DRY-RUN]: Applied with ATS-tailored PDF ({ats_score}% match) -> "
                 f"{job['job_title']} @ {job['company']} ({portal})"
-            )
-            db.update_job_status(
-                job_hash,
-                "applied",
-                notes=f"Dry-run applied (ATS {ats_score}%: {os.path.basename(tailored_pdf)})",
             )
             results.append({**job_enriched, "apply_outcome": "applied"})
             applied_count += 1

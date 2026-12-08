@@ -6,7 +6,7 @@ from config import Config
 
 
 def scrape_weworkremotely() -> List[Dict[str, Any]]:
-    """Scrape Programming & DevOps/Sysadmin feeds from WeWorkRemotely using BeautifulSoup4."""
+    """Scrape programming RSS feeds from WeWorkRemotely."""
     feeds = [
         "https://weworkremotely.com/categories/remote-programming-jobs.rss",
         "https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss",
@@ -30,7 +30,6 @@ def scrape_weworkremotely() -> List[Dict[str, Any]]:
 
                 if not raw_title or not job_url or job_url in seen_urls:
                     continue
-                seen_urls.add(job_url)
 
                 # WWR titles follow "Company Name: Job Title"
                 if ":" in raw_title:
@@ -41,14 +40,15 @@ def scrape_weworkremotely() -> List[Dict[str, Any]]:
                 clean_desc = re.sub(r"\s+", " ", BeautifulSoup(raw_desc, "html.parser").get_text(" ", strip=True))
                 searchable = f"{title.lower()} {clean_desc[:600].lower()}"
 
-                if keywords and not any(kw in searchable for kw in keywords):
+                if not title or (keywords and not any(kw in searchable for kw in keywords)):
                     continue
 
+                seen_urls.add(job_url)
                 jobs.append(
                     {
                         "job_url": job_url,
                         "job_title": title,
-                        "company": company,
+                        "company": company or "Unknown Company",
                         "location": region or "Remote",
                         "portal": "weworkremotely",
                         "job_description": clean_desc[:3000],

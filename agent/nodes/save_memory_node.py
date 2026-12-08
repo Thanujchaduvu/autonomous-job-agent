@@ -15,14 +15,15 @@ def save_memory_node(state: AgentState) -> dict:
     total_failed = state.get("total_failed", 0)
     drip_sent = state.get("drip_emails_sent", 0)
 
-    db.upsert_daily_stats(
-        total_scraped=total_scraped,
-        total_new=total_new,
-        total_applied=total_applied,
-        total_emailed=total_emailed + drip_sent,
-        total_failed=total_failed,
-        run_time_seconds=elapsed,
-    )
+    if not state.get("dry_run", True):
+        db.upsert_daily_stats(
+            total_scraped=total_scraped,
+            total_new=total_new,
+            total_applied=total_applied,
+            total_emailed=total_emailed + drip_sent,
+            total_failed=total_failed,
+            run_time_seconds=elapsed,
+        )
 
     mode_tag = "DRY-RUN" if state.get("dry_run", True) else "LIVE"
     summary = (
