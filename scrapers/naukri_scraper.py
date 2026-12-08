@@ -1,4 +1,5 @@
 from typing import Any, Dict, List
+from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 from playwright_stealth import Stealth
 
@@ -41,8 +42,11 @@ def scrape_naukri() -> List[Dict[str, Any]]:
                             continue
 
                         title = title_el.inner_text().strip()
-                        job_url = (title_el.get_attribute("href") or "").split("?")[0].strip()
-                        if not job_url or job_url in seen_urls:
+                        href = (title_el.get_attribute("href") or "").split("?")[0].strip()
+                        if not title or not href:
+                            continue
+                        job_url = urljoin(url, href)
+                        if job_url in seen_urls:
                             continue
                         seen_urls.add(job_url)
 

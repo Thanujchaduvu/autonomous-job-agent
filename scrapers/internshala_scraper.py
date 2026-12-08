@@ -1,4 +1,5 @@
 from typing import Any, Dict, List
+from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 from playwright_stealth import Stealth
 
@@ -38,12 +39,14 @@ def scrape_internshala() -> List[Dict[str, Any]]:
                             continue
 
                         title = title_el.inner_text().strip()
-                        href = title_el.get_attribute("href") or ""
-                        job_url = f"https://internshala.com{href}" if href.startswith("/") else href
+                        href = (title_el.get_attribute("href") or "").strip()
+                        if not title or not href:
+                            continue
+                        job_url = urljoin(url, href)
                         company = company_el.inner_text().strip() if company_el else "Unknown Company"
                         location = loc_el.inner_text().strip() if loc_el else "India / Remote"
 
-                        if not job_url or job_url in seen_urls:
+                        if job_url in seen_urls:
                             continue
                         seen_urls.add(job_url)
 

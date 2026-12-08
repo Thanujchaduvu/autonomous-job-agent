@@ -1,22 +1,24 @@
 import hashlib
 import os
 import sqlite3
+from contextlib import closing, contextmanager
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 import pandas as pd
 from config import Config
 
 
 class DBManager:
-    def __init__(self, db_path: str = Config.DB_PATH):
-        self.db_path = db_path
-        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+    def __init__(self, db_path: Optional[str] = None):
+        self.db_path = Config.DB_PATH if db_path is None else db_path
+        os.makedirs(os.path.dirname(self.db_path) or ".", exist_ok=True)
         self.init_db()
 
-    def _get_conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        return conn
+    @contextmanager
+    def _get_conn(self) -> Iterator[sqlite3.Connection]:
+        with closing(sqlite3.connect(self.db_path)) as conn, conn:
+            conn.row_factory = sqlite3.Row
+            yield conn
 
     @staticmethod
     def compute_job_hash(job_url: str) -> str:
@@ -113,16 +115,25 @@ class DBManager:
             return row is not None
 
     def insert_job(self, job: Dict[str, Any]) -> bool:
-        """Insert a new filtered job. Returns True if inserted, False if duplicate."""
+        """Insert a filtered job or promote a dry-run preview for live processing."""
         job_hash = job.get("job_hash") or self.compute_job_hash(job["job_url"])
         with self._get_conn() as conn:
             try:
-                conn.execute(
+                cursor = conn.execute(
                     """
                     INSERT INTO applications (
                         job_hash, job_url, job_title, company, location,
                         portal, job_description, status, relevance_score, notes
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(job_hash) DO UPDATE SET
+                        job_url = excluded.job_url,
+                        job_title = excluded.job_title,
+                        company = excluded.company,
+                        location = excluded.location,
+                        portal = excluded.portal,
+                        job_description = excluded.job_description,
+                        status = excluded.status
+                    WHERE applications.status = 'preview' AND excluded.status = 'new'
                     """,
                     (
                         job_hash,
@@ -138,7 +149,7 @@ class DBManager:
                     ),
                 )
                 conn.commit()
-                return True
+                return cursor.rowcount == 1
             except sqlite3.IntegrityError:
                 return False
 
@@ -324,12 +335,23 @@ class DBManager:
             row = conn.execute("""
                 SELECT
                     COUNT(*) AS total_jobs,
-                    SUM(CASE WHEN status = 'applied' THEN 1 ELSE 0 END) AS total_applied,
-                    SUM(CASE WHEN email_sent = 1 THEN 1 ELSE 0 END) AS total_emailed,
-                    SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS total_failed
+                    COUNT(CASE WHEN status = 'applied' THEN 1 END) AS total_applied,
+                    COUNT(CASE WHEN email_sent = 1 THEN 1 END) AS total_emailed,
+                    COUNT(CASE WHEN status = 'failed' THEN 1 END) AS total_failed,
+                    COUNT(CASE WHEN status = 'applied' OR email_sent = 1 THEN 1 END) AS total_acted_on
                 FROM applications
             """).fetchone()
             return dict(row) if row else {}
+
+    def get_job_source_counts(self) -> List[Dict[str, Any]]:
+        with self._get_conn() as conn:
+            rows = conn.execute("""
+                SELECT COALESCE(NULLIF(portal, ''), 'Unknown') AS portal, COUNT(*) AS total
+                FROM applications
+                GROUP BY 1
+                ORDER BY total DESC, portal
+            """).fetchall()
+            return [dict(row) for row in rows]
 
     def save_session_summary(self, summary: str) -> None:
         run_date = datetime.now().strftime("%Y-%m-%d")

@@ -29,16 +29,17 @@ def filter_node(state: AgentState) -> dict:
     raw_jobs = state.get("raw_jobs", [])
     surviving_jobs: List[Dict[str, Any]] = []
     seen_batch_hashes = set()
+    status = "preview" if state.get("dry_run", True) else "new"
 
     for job in raw_jobs:
         url = job.get("job_url", "").strip()
         title = job.get("job_title", "").strip()
-        desc = job.get("job_description", "")
+        desc = job.get("job_description") or ""
         if not url or not title:
             continue
 
         job_hash = DBManager.compute_job_hash(url)
-        if job_hash in seen_batch_hashes or db.job_exists(job_hash):
+        if job_hash in seen_batch_hashes:
             continue
 
         combined_text = f"{title.lower()} {desc.lower()}"
@@ -55,7 +56,7 @@ def filter_node(state: AgentState) -> dict:
         if Config.WHITELIST_KEYWORDS and not any(wk in combined_text for wk in Config.WHITELIST_KEYWORDS):
             continue
 
-        job_record = {**job, "job_hash": job_hash, "status": "new"}
+        job_record = {**job, "job_description": desc, "job_hash": job_hash, "status": status}
         if db.insert_job(job_record):
             seen_batch_hashes.add(job_hash)
             surviving_jobs.append(job_record)

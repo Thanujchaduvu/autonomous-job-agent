@@ -30,7 +30,8 @@ def hr_drip_node(state: AgentState) -> dict:
         domain = recipient.split("@")[-1]
 
         if not has_valid_mx(domain):
-            db.update_drip_status(recipient, "invalid")
+            if not dry_run:
+                db.update_drip_status(recipient, "invalid")
             continue
 
         company = contact.get("company") or "your team"
@@ -46,11 +47,12 @@ def hr_drip_node(state: AgentState) -> dict:
         )
 
         if send_cold_email_smtp(recipient, subject, body, attach_resume=True, dry_run=dry_run):
-            db.update_drip_status(recipient, "sent")
+            if not dry_run:
+                db.update_drip_status(recipient, "sent")
             sent_count += 1
             if not dry_run and idx < len(batch) - 1:
                 time.sleep(random.uniform(15.0, 25.0))
-        else:
+        elif not dry_run:
             db.update_drip_status(recipient, "failed")
 
     print(f"[07] hr_drip: Processed {len(batch)} contacts, sent {sent_count}.")

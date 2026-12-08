@@ -59,15 +59,14 @@ def index():
     latest_report = _read_latest_report()
 
     total_jobs = metrics.get("total_jobs") or 0
-    total_applied = metrics.get("total_applied") or 0
-    total_emailed = metrics.get("total_emailed") or 0
-    success_rate = round(((total_applied + total_emailed) / total_jobs * 100), 1) if total_jobs else 0.0
+    success_rate = round(metrics["total_acted_on"] / total_jobs * 100, 1) if total_jobs else 0.0
 
     return render_template(
         "index.html",
         metrics=metrics,
         success_rate=success_rate,
         recent_stats=recent_stats,
+        portal_counts=db.get_job_source_counts(),
         jobs=jobs,
         job_emails=job_emails,
         drip_emails=drip_emails,

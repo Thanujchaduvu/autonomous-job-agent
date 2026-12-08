@@ -1,12 +1,13 @@
 import re
 from typing import Any, Dict, List
+from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 from config import Config
 
 
 def _clean_html(raw_html: str) -> str:
-    if not raw_html:
+    if not isinstance(raw_html, str) or not raw_html:
         return ""
     soup = BeautifulSoup(raw_html, "html.parser")
     return re.sub(r"\s+", " ", soup.get_text(" ", strip=True))
@@ -23,21 +24,21 @@ def scrape_remoteok() -> List[Dict[str, Any]]:
         resp.raise_for_status()
         data = resp.json()
 
-        # Index 0 on RemoteOK API is legal/metadata notice; actual jobs start at index 1
-        listings = data[1:] if isinstance(data, list) and len(data) > 1 else []
+        listings = data if isinstance(data, list) else []
         keywords = [k.lower() for k in Config.SEARCH_KEYWORDS]
 
         for item in listings:
-            title = str(item.get("position", "")).strip()
-            company = str(item.get("company", "")).strip()
-            job_url = str(item.get("url", "")).strip()
-            if not title or not job_url:
+            if not isinstance(item, dict):
                 continue
+            title = str(item.get("position") or "").strip()
+            company = str(item.get("company") or "").strip()
+            href = item.get("url")
+            if not title or not isinstance(href, str) or not href.strip():
+                continue
+            job_url = urljoin(url, href.strip())
 
-            if job_url.startswith("/"):
-                job_url = f"https://remoteok.com{job_url}"
-
-            tags = " ".join(item.get("tags", [])).lower()
+            tags = item.get("tags")
+            tags = " ".join(tag for tag in tags if isinstance(tag, str)).lower() if isinstance(tags, list) else ""
             desc = _clean_html(item.get("description", ""))
             searchable_text = f"{title.lower()} {tags} {desc[:500].lower()}"
 
