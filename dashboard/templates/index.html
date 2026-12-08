@@ -34,7 +34,7 @@
 
   <main id="main" class="main" tabindex="-1">
     <header class="page-header">
-      <div><h1 id="page-title">Overview</h1></div>
+      <div><h1 id="page-title">Overview</h1>{% if config.get('DASHBOARD_DEMO') %}<p class="muted">Demo · Sample data</p>{% endif %}</div>
       <div class="actions">
         <button class="button" type="button" id="refresh">Refresh</button>
         <a class="button primary" href="{{ url_for('export_apply_links_csv') }}">Export CSV <span aria-hidden="true">↓</span></a>

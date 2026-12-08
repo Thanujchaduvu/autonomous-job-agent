@@ -10,8 +10,12 @@ app = Flask(__name__, template_folder="templates", static_folder="static")
 CORS(app)
 
 
+def _dashboard_db():
+    return DBManager(app.config.get("DASHBOARD_DB_PATH"))
+
+
 def _get_email_records():
-    db = DBManager()
+    db = _dashboard_db()
     with db._get_conn() as conn:
         job_emails = conn.execute(
             """
@@ -32,6 +36,8 @@ def _get_email_records():
 
 
 def _read_recent_logs(max_lines: int = 120) -> str:
+    if app.config.get("DASHBOARD_DEMO"):
+        return "Sample dashboard. The job pipeline runs separately."
     log_file = "logs/agent.log"
     if not os.path.exists(log_file):
         return "No log entries recorded yet. Run `python main.py --run-now --dry-run` to generate logs."
@@ -41,6 +47,8 @@ def _read_recent_logs(max_lines: int = 120) -> str:
 
 
 def _read_latest_report() -> str:
+    if app.config.get("DASHBOARD_DEMO"):
+        return "<p>This demo uses sample listings. Pipeline reports are available on your local dashboard.</p>"
     report_path = "logs/latest_report.html"
     if not os.path.exists(report_path):
         return "<p style='color:#6b7280;'>No HTML summary report generated yet.</p>"
@@ -50,7 +58,7 @@ def _read_latest_report() -> str:
 
 @app.route("/")
 def index():
-    db = DBManager()
+    db = _dashboard_db()
     metrics = db.get_overall_metrics()
     recent_stats = db.get_recent_stats(days=7)
     jobs = db.get_all_applications(limit=200)
@@ -78,7 +86,7 @@ def index():
 @app.route("/api/metrics")
 def api_metrics():
     """REST API endpoint for live dashboard metrics & 7-day trend chart."""
-    db = DBManager()
+    db = _dashboard_db()
     return jsonify(
         {
             "overall": db.get_overall_metrics(),
@@ -90,14 +98,14 @@ def api_metrics():
 @app.route("/api/jobs")
 def api_jobs():
     """REST API endpoint for live jobs table."""
-    db = DBManager()
+    db = _dashboard_db()
     return jsonify(db.get_all_applications(limit=200))
 
 
 @app.route("/api/apply-links")
 def api_apply_links():
     """Return all scraped jobs with direct apply URLs sorted by relevance score."""
-    db = DBManager()
+    db = _dashboard_db()
     with db._get_conn() as conn:
         rows = conn.execute(
             """
@@ -112,7 +120,7 @@ def api_apply_links():
 @app.route("/export/apply-links.csv")
 def export_apply_links_csv():
     """Download all scraped job apply links as a CSV spreadsheet."""
-    db = DBManager()
+    db = _dashboard_db()
     with db._get_conn() as conn:
         rows = conn.execute(
             """

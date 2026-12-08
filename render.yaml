@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: job-agent-dashboard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r dashboard/requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 dashboard.demo:app
+    healthCheckPath: /
